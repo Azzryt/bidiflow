@@ -1,4 +1,7 @@
-[docs/assets/bidiflow-banner.jpg]
+<p align="center">
+  <img src="docs/assets/bidiflow-banner.jpg" alt="BidiFlow Before and After" width="100%" />
+</p>
+
 
 <div align="center">
 
