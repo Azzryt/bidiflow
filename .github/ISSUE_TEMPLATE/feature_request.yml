@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose a new isolator rule, React primitive, or streaming adapter
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What BiDi or streaming AI UI problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed API or behavior
+      placeholder: Show a short code snippet or UI example.
+    validations:
+      required: true

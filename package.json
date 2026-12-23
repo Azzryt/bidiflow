@@ -1,0 +1,25 @@
+{
+  "name": "bidiflow-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Open-source RTL & BiDi toolkit for streaming AI interfaces",
+  "license": "MIT",
+  "author": "Mostafa Maghool",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mostafaMaghool/bidiflow.git"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "node packages/core/tests/core.test.mjs",
+    "dev:playground": "npm run dev --workspace=@bidiflow/playground",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

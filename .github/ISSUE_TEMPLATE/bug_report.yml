@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a BiDi ordering, streaming, or rendering bug
+labels: ["bug"]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input text / token stream
+      description: Provide the exact mixed RTL/LTR input (and chunk boundaries if streaming).
+      placeholder: "Example: برای نصب `npm install @bidiflow/react` را اجرا کنید."
+    validations:
+      required: true
+  - type: dropdown
+    id: script
+    attributes:
+      label: Primary RTL script
+      options:
+        - Persian (fa)
+        - Arabic (ar)
+        - Hebrew (he)
+        - Urdu (ur)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual output
+      placeholder: Describe what flipped, jumped, or rendered incorrectly.
+    validations:
+      required: true

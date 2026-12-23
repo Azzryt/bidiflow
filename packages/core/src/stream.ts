@@ -1,0 +1,205 @@
+import { countStrongDirectionalChars, detectDirection } from './detector.js';
+import { isolateBidiSpans, wrapLri } from './isolator.js';
+import type { BidiDirection, BidiOptions, StreamChunkResult } from './types.js';
+
+/**
+ * Stateful streaming normalizer that safely buffers partial Markdown fences
+ * and inline code spans while locking paragraph direction to avoid UI jitter.
+ */
+export class BidiStreamNormalizer {
+  private readonly options: Required<BidiOptions>;
+  private buffer = '';
+  private inCodeFence = false;
+  private direction: BidiDirection;
+  private directionLocked = false;
+  private seenRtl = 0;
+  private seenLtr = 0;
+
+  constructor(options: BidiOptions = {}) {
+    this.options = {
+      baseDirection: options.baseDirection ?? 'auto',
+      isolateLtrSpans: options.isolateLtrSpans ?? true,
+      isolateInlineCode: options.isolateInlineCode ?? true,
+      lockDirectionOnStream: options.lockDirectionOnStream ?? true,
+      directionThreshold: options.directionThreshold ?? 2,
+    };
+
+    if (this.options.baseDirection === 'auto') {
+      this.direction = 'ltr';
+    } else {
+      this.direction = this.options.baseDirection;
+      this.directionLocked = true;
+    }
+  }
+
+  get currentDirection(): BidiDirection {
+    return this.direction;
+  }
+
+  reset(): void {
+    this.buffer = '';
+    this.inCodeFence = false;
+    this.seenRtl = 0;
+    this.seenLtr = 0;
+    if (this.options.baseDirection === 'auto') {
+      this.direction = 'ltr';
+      this.directionLocked = false;
+    } else {
+      this.direction = this.options.baseDirection;
+      this.directionLocked = true;
+    }
+  }
+
+  private updateDirection(chunk: string): void {
+    if (this.directionLocked && this.options.lockDirectionOnStream) return;
+    if (this.inCodeFence) return;
+
+    const { rtl, ltr } = countStrongDirectionalChars(chunk);
+    this.seenRtl += rtl;
+    this.seenLtr += ltr;
+
+    const total = this.seenRtl + this.seenLtr;
+    if (total === 0) return;
+
+    this.direction = this.seenRtl >= this.seenLtr ? 'rtl' : 'ltr';
+    if (this.options.lockDirectionOnStream && total >= this.options.directionThreshold) {
+      this.directionLocked = true;
+    }
+  }
+
+  /**
+   * Pushes an arbitrary streaming chunk and returns normalized output safe to render immediately.
+   */
+  push(chunk: string): StreamChunkResult {
+    this.buffer += chunk;
+    let output = '';
+
+    while (this.buffer.length > 0) {
+      if (this.inCodeFence) {
+        const closeIdx = this.buffer.indexOf('```');
+        if (closeIdx === -1) {
+          // Keep last 2 chars in case closing fence is split across chunks
+          if (this.buffer.length > 2) {
+            output += this.buffer.slice(0, -2);
+            this.buffer = this.buffer.slice(-2);
+          }
+          break;
+        }
+        output += this.buffer.slice(0, closeIdx + 3);
+        this.buffer = this.buffer.slice(closeIdx + 3);
+        this.inCodeFence = false;
+        continue;
+      }
+
+      const fenceIdx = this.buffer.indexOf('```');
+      if (fenceIdx !== -1) {
+        const before = this.buffer.slice(0, fenceIdx);
+        output += this.processProseSegment(before);
+        output += '```';
+        this.buffer = this.buffer.slice(fenceIdx + 3);
+        this.inCodeFence = true;
+        continue;
+      }
+
+      // Hold back trailing backticks (up to 2) in case a ``` fence is mid-stream
+      if (this.buffer.endsWith('``') || this.buffer.endsWith('`')) {
+        const lastNonTick = this.buffer.search(/`+$/);
+        if (lastNonTick > 0) {
+          const safeSegment = this.buffer.slice(0, lastNonTick);
+          output += this.processProseSegment(safeSegment);
+          this.buffer = this.buffer.slice(lastNonTick);
+        }
+        break;
+      }
+
+      // Hold back an unclosed inline code span if it contains no newline
+      const lastTick = this.buffer.indexOf('`');
+      if (lastTick !== -1) {
+        const closingTick = this.buffer.indexOf('`', lastTick + 1);
+        if (closingTick === -1 && !this.buffer.slice(lastTick).includes('\n')) {
+          const before = this.buffer.slice(0, lastTick);
+          output += this.processProseSegment(before);
+          this.buffer = this.buffer.slice(lastTick);
+          break;
+        }
+      }
+
+      output += this.processProseSegment(this.buffer);
+      this.buffer = '';
+    }
+
+    return {
+      text: output,
+      direction: this.direction,
+      inCodeFence: this.inCodeFence,
+      locked: this.directionLocked,
+    };
+  }
+
+  /**
+   * Flushes any remaining buffered characters at stream end.
+   */
+  flush(): StreamChunkResult {
+    const remaining = this.buffer;
+    this.buffer = '';
+    const text = this.inCodeFence ? remaining : this.processProseSegment(remaining);
+    return {
+      text,
+      direction: this.direction,
+      inCodeFence: this.inCodeFence,
+      locked: this.directionLocked,
+    };
+  }
+
+  private processProseSegment(segment: string): string {
+    if (!segment) return segment;
+    this.updateDirection(segment);
+
+    if (this.direction === 'rtl' && this.options.isolateLtrSpans) {
+      return isolateBidiSpans(segment);
+    }
+    if (this.direction === 'rtl' && this.options.isolateInlineCode) {
+      return segment.replace(/`[^`\n]+`/g, (m) => wrapLri(m));
+    }
+    return segment;
+  }
+}
+
+/**
+ * Convenience helper to normalize a complete (non-streaming) string.
+ */
+export function normalizeBidiText(input: string, options: BidiOptions = {}): {
+  text: string;
+  direction: BidiDirection;
+} {
+  const direction =
+    options.baseDirection && options.baseDirection !== 'auto'
+      ? options.baseDirection
+      : detectDirection(input);
+  const normalizer = new BidiStreamNormalizer({ ...options, baseDirection: direction });
+  const a = normalizer.push(input);
+  const b = normalizer.flush();
+  return {
+    text: a.text + b.text,
+    direction,
+  };
+}
+
+/**
+ * Creates a Web TransformStream<string, StreamChunkResult> for SSE/Fetch streams.
+ */
+export function createBidiTransformStream(
+  options: BidiOptions = {}
+): TransformStream<string, StreamChunkResult> {
+  const normalizer = new BidiStreamNormalizer(options);
+  return new TransformStream<string, StreamChunkResult>({
+    transform(chunk, controller) {
+      const result = normalizer.push(chunk);
+      if (result.text.length > 0) controller.enqueue(result);
+    },
+    flush(controller) {
+      const tail = normalizer.flush();
+      if (tail.text.length > 0) controller.enqueue(tail);
+    },
+  });
+}
