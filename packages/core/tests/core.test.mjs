@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 const LRI = '\u2066';
 const PDI = '\u2069';
-const STRONG_RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+// Arabic-Indic and Extended Arabic-Indic digits are weak directional characters.
+const STRONG_RTL_RE = /(?![\u0660-\u0669\u06F0-\u06F9])[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
 const STRONG_LTR_RE = /[A-Za-z\u00C0-\u024F\u0400-\u04FF]/g;
 const LTR_SPAN_RE =
   /(`[^`\n]+`|https?:\/\/[^\s<>()]+|[\w.+-]+@[\w-]+\.[\w.-]+|(?:^|\s)(\/[A-Za-z0-9._\-/?=&%#]+)|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[A-Za-z0-9._\-/?=&%#]*|\b[A-Za-z0-9_]+(?:@[A-Za-z0-9._-]+)?\/[A-Za-z0-9._-]+\b|\bv?\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?|\$[0-9,]+(?:\.\d{1,2})?)/g;
@@ -43,5 +44,24 @@ const apiLine = 'درخواست GET /v1/models روی نسخه v1.2.3 ارسال
 const apiIso = isolateBidiSpans(apiLine);
 assert.ok(apiIso.includes(`${LRI}GET /v1/models${PDI}`), 'HTTP method + path should be isolated');
 assert.ok(apiIso.includes(`${LRI}v1.2.3${PDI}`), 'semver version should be isolated');
+
+// Parentheses and sentence punctuation belong to the surrounding RTL text.
+for (const [prefix, term, suffix] of [
+  ['בדקו את גרסת API', '`node -v`', 'לפני ההתקנה.'],
+  ['یہ API استعمال کریں', 'GET /v1/models', 'اور جواب دیکھیں۔'],
+]) {
+  const input = prefix + ' (' + term + ') ' + suffix;
+  assert.equal(detectDirection(input), 'rtl');
+  assert.equal(isolateBidiSpans(input), prefix + ' (' + LRI + term + PDI + ') ' + suffix);
+}
+
+// Neither digit set should vote for RTL or override the fallback.
+for (const digits of ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹']) {
+  assert.equal(detectDirection('API ' + digits), 'ltr');
+  assert.equal(detectDirection(digits, 'ltr'), 'ltr');
+  assert.equal(detectDirection(digits, 'rtl'), 'rtl');
+  assert.equal(detectDirection('نسخه ' + digits), 'rtl');
+  assert.equal(detectDirection('الإصدار ' + digits), 'rtl');
+}
 
 console.log('✓ All BidiFlow core smoke tests passed (fa/ar/he/ur detection + LRI/PDI isolation).');
