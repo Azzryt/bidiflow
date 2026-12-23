@@ -1,3 +1,5 @@
+[docs/assets/bidiflow-banner.jpg]
+
 <div align="center">
 
 # BidiFlow
