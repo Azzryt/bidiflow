@@ -17,8 +17,14 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'BidiFlow Playground',
-  description: 'Light-theme RTL & BiDi streaming demo for AI interfaces',
+  title: 'BidiFlow — Open-source RTL & BiDi toolkit for streaming AI interfaces',
+  description:
+    'Interactive playground and starter toolkit for streaming Persian, Arabic, Hebrew, and Urdu AI responses without BiDi flicker, broken punctuation, or scrambled inline code.',
+  openGraph: {
+    title: 'BidiFlow Playground',
+    description: 'Open-source RTL & BiDi toolkit for streaming AI interfaces',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
