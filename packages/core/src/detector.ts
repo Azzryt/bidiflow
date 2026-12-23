@@ -1,7 +1,8 @@
 import type { BidiDirection } from './types.js';
 
 // Arabic, Persian, Urdu, Hebrew, Syriac, Thaana, Arabic Presentation Forms
-const STRONG_RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+// Arabic-Indic and Extended Arabic-Indic digits are weak directional characters.
+const STRONG_RTL_RE = /(?![\u0660-\u0669\u06F0-\u06F9])[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
 const STRONG_LTR_RE = /[A-Za-z\u00C0-\u024F\u0400-\u04FF]/g;
 
 /**
