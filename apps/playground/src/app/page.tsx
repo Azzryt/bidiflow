@@ -32,56 +32,85 @@ export default function PlaygroundPage() {
 
   const rawChunk = SAMPLE_RESPONSE.slice(0, cursor);
   const normalized = useBidiStream(rawChunk, { baseDirection: 'auto' });
+  const isDone = cursor >= SAMPLE_RESPONSE.length;
 
   return (
-    <main className="mx-auto max-w-4xl p-6 space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <main className="bf-shell">
+      <header className="bf-header">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">BidiFlow Playground</h1>
-          <p className="text-sm text-slate-600">مقایسه زنده خروجی استریم خام و نرمال‌شده برای متن ترکیبی RTL/LTR</p>
+          <div className="bf-brand-row">
+            <h1 className="bf-title" dir="ltr">
+              BidiFlow Playground
+            </h1>
+            <span className="bf-version-pill" dir="ltr">
+              v0.1.0 · MIT
+            </span>
+          </div>
+          <p className="bf-subtitle">
+            مقایسه زنده خروجی استریم خام و نرمال‌شده برای متن ترکیبی RTL/LTR
+          </p>
         </div>
-        <div className="flex gap-2">
+
+        <div className="bf-actions">
           <button
+            type="button"
             onClick={() => {
               setCursor(0);
               setRunning(true);
             }}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white"
+            className="bf-btn bf-btn-primary"
           >
             پخش مجدد استریم
           </button>
           <button
+            type="button"
             onClick={() => setRunning((r) => !r)}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700"
+            className="bf-btn bf-btn-secondary"
           >
             {running ? 'توقف' : 'ادامه'}
           </button>
         </div>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-          <div className="text-xs font-semibold text-rose-600">Before (Raw Streaming)</div>
-          <pre dir="ltr" className="whitespace-pre-wrap text-sm text-slate-700 font-sans">
-            {rawChunk}
-          </pre>
-        </div>
-
-        <div className="rounded-xl border border-emerald-200 bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-emerald-700">After (BidiFlow)</span>
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-              dir={normalized.direction}
+      <section className="bf-grid" aria-label="مقایسه استریم خام و BidiFlow">
+        <article className="bf-card bf-card-before">
+          <div className="bf-card-header">
+            <span className="bf-pill bf-pill-before">Before · Raw Streaming</span>
+            <span className="bf-meta" dir="ltr">
+              dir=&quot;ltr&quot;
             </span>
           </div>
-          <BidiMarkdown content={normalized.text} direction={normalized.direction} />
-          <ToolCallCard
-            toolName="normalize_stream"
-            status={cursor >= SAMPLE_RESPONSE.length ? 'completed' : 'running'}
-            summary={cursor >= SAMPLE_RESPONSE.length ? 'تمام توکن‌ها با ایزوله‌سازی Unicode پردازش شدند.' : 'در حال پردازش استریم...'}
-          />
-        </div>
+          <pre dir="ltr" className="bf-raw-pre">
+            {rawChunk}
+          </pre>
+        </article>
+
+        <article className="bf-card bf-card-after">
+          <div className="bf-card-header">
+            <span className="bf-pill bf-pill-after">After · BidiFlow</span>
+            <span className="bf-meta" dir="ltr">
+              dir=&quot;{normalized.direction}&quot;
+            </span>
+          </div>
+          <div className="bf-after-body">
+            <BidiMarkdown content={normalized.text} direction={normalized.direction} />
+            <ToolCallCard
+              toolName="normalize_stream"
+              status={isDone ? 'completed' : 'running'}
+              summary={
+                isDone
+                  ? 'تمام توکن‌ها با ایزوله‌سازی Unicode پردازش شدند.'
+                  : 'در حال پردازش استریم...'
+              }
+            />
+          </div>
+        </article>
       </section>
+
+      <footer className="bf-footer">
+        Open-source RTL &amp; BiDi toolkit for streaming AI interfaces ·{' '}
+        <span dir="ltr">@bidiflow/core</span> + <span dir="ltr">@bidiflow/react</span>
+      </footer>
     </main>
   );
 }
