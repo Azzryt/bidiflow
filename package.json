@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "node packages/core/tests/core.test.mjs",
+    "test": "npm test --workspace=@bidiflow/core",
     "dev:playground": "npm run dev --workspace=@bidiflow/playground",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

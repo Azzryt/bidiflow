@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node tests/core.test.mjs"
+    "test": "npm run build && node tests/core.test.mjs && node tests/stream.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0"
