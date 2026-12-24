@@ -2,6 +2,12 @@ import { countStrongDirectionalChars, detectDirection } from './detector.js';
 import { isolateBidiSpans, wrapLri } from './isolator.js';
 import type { BidiDirection, BidiOptions, StreamChunkResult } from './types.js';
 
+// A trailing version may still gain digits, a patch number or a prerelease tag.
+// Require a standalone token so prices, package names and URLs stay intact.
+const VERSION_TAIL = /(?:^|[\s([{"'«“،؛]|:(?=v))(v|v?\d+\.?|v?\d+\.\d+(?:\.\d*)?(?:-[A-Za-z0-9.-]*)?)$/;
+// Limit how much a long numeric run can delay the stream.
+const MAX_VERSION_LENGTH = 128;
+
 /**
  * Stateful streaming normalizer that safely buffers partial Markdown fences
  * and inline code spans while locking paragraph direction to avoid UI jitter.
@@ -121,6 +127,16 @@ export class BidiStreamNormalizer {
           output += this.processProseSegment(before);
           this.buffer = this.buffer.slice(lastTick);
           break;
+        }
+      }
+
+      if (this.options.isolateLtrSpans && (this.direction === 'rtl' || !this.directionLocked)) {
+        const version = VERSION_TAIL.exec(this.buffer)?.[1];
+        if (version && version.length <= MAX_VERSION_LENGTH) {
+          output += this.processProseSegment(this.buffer.slice(0, -version.length));
+          this.buffer = version;
+          // Defer direction counting and isolation of the tail until a delimiter or flush.
+          if (this.direction === 'rtl' || !this.directionLocked) break;
         }
       }
 
