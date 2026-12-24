@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
+import { LTR_SPAN_RE } from '../src/ltr-spans.js';
 
 const LRI = '\u2066';
 const PDI = '\u2069';
 // Arabic-Indic and Extended Arabic-Indic digits are weak directional characters.
 const STRONG_RTL_RE = /(?![\u0660-\u0669\u06F0-\u06F9])[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
 const STRONG_LTR_RE = /[A-Za-z\u00C0-\u024F\u0400-\u04FF]/g;
-const LTR_SPAN_RE =
-  /(`[^`\n]+`|https?:\/\/[^\s<>()]+|[\w.+-]+@[\w-]+\.[\w.-]+|(?:^|\s)(\/[A-Za-z0-9._\-/?=&%#]+)|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[A-Za-z0-9._\-/?=&%#]*|\b[A-Za-z0-9_]+(?:@[A-Za-z0-9._-]+)?\/[A-Za-z0-9._-]+\b|\bv?\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?|\$[0-9,]+(?:\.\d{1,2})?)/g;
 
 function detectDirection(input, fallback = 'ltr') {
   const stripped = input
@@ -20,7 +19,7 @@ function detectDirection(input, fallback = 'ltr') {
 }
 
 function isolateBidiSpans(input) {
-  return input.replace(LTR_SPAN_RE, (match, _g, pathGroup) => {
+  return input.replace(LTR_SPAN_RE, (match, pathGroup) => {
     if (pathGroup && match.startsWith(' ')) return ` ${LRI}${pathGroup}${PDI}`;
     return `${LRI}${match}${PDI}`;
   });
@@ -44,6 +43,20 @@ const apiLine = 'درخواست GET /v1/models روی نسخه v1.2.3 ارسال
 const apiIso = isolateBidiSpans(apiLine);
 assert.ok(apiIso.includes(`${LRI}GET /v1/models${PDI}`), 'HTTP method + path should be isolated');
 assert.ok(apiIso.includes(`${LRI}v1.2.3${PDI}`), 'semver version should be isolated');
+
+for (const [prefix, token, suffix] of [
+  ['مسیر ', 'C:\\Users\\dev', '، درست است؟'],
+  ['ثبّت ', '@scope/pkg@1.2.3', '؛ ثم تابع.'],
+  ['השתמשו ב־(', '--save-dev', ') להתקנה.'],
+  ['پیکیج ', '@my-org/ui-kit', ' دستیاب ہے۔'],
+  ['فایل ', 'D:\\src\\my-app\\index.ts', '.'],
+]) {
+  assert.equal(isolateBidiSpans(prefix + token + suffix), prefix + LRI + token + PDI + suffix);
+}
+
+assert.equal(isolateBidiSpans('نصب @scope/pkg@1.2.3، --save-dev؟'),
+  `نصب ${LRI}@scope/pkg@1.2.3${PDI}، ${LRI}--save-dev${PDI}؟`);
+assert.equal(isolateBidiSpans('متن foo--bar و -- پایان'), 'متن foo--bar و -- پایان');
 
 // Parentheses and sentence punctuation belong to the surrounding RTL text.
 for (const [prefix, term, suffix] of [
