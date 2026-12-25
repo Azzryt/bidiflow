@@ -1,5 +1,6 @@
 import { countStrongDirectionalChars, detectDirection } from './detector.js';
 import { isolateBidiSpans, wrapLri } from './isolator.js';
+import { pendingMathStart } from './ltr-spans.js';
 import type { BidiDirection, BidiOptions, StreamChunkResult } from './types.js';
 
 // A trailing version may still gain digits, a patch number or a prerelease tag.
@@ -107,30 +108,31 @@ export class BidiStreamNormalizer {
         continue;
       }
 
-      // Hold back trailing backticks (up to 2) in case a ``` fence is mid-stream
-      if (this.buffer.endsWith('``') || this.buffer.endsWith('`')) {
-        const lastNonTick = this.buffer.search(/`+$/);
-        if (lastNonTick > 0) {
-          const safeSegment = this.buffer.slice(0, lastNonTick);
-          output += this.processProseSegment(safeSegment);
-          this.buffer = this.buffer.slice(lastNonTick);
+      // A trailing tick might start a fence or close an inline code span. Keep
+      // the opening tick too, so dollar signs inside code never become math.
+      if (this.buffer.includes('`')) {
+        const ticks = this.buffer.search(/`+$/);
+        const end = ticks === -1 ? this.buffer.length : ticks;
+        let open = -1;
+        for (let i = this.buffer.lastIndexOf('\n') + 1; i < end; i++) {
+          if (this.buffer[i] === '`') open = open === -1 ? i : -1;
         }
-        break;
-      }
-
-      // Hold back an unclosed inline code span if it contains no newline
-      const lastTick = this.buffer.indexOf('`');
-      if (lastTick !== -1) {
-        const closingTick = this.buffer.indexOf('`', lastTick + 1);
-        if (closingTick === -1 && !this.buffer.slice(lastTick).includes('\n')) {
-          const before = this.buffer.slice(0, lastTick);
-          output += this.processProseSegment(before);
-          this.buffer = this.buffer.slice(lastTick);
+        const hold = open === -1 ? ticks : open;
+        if (hold !== -1) {
+          output += this.processProseSegment(this.buffer.slice(0, hold));
+          this.buffer = this.buffer.slice(hold);
           break;
         }
       }
 
       if (this.options.isolateLtrSpans && (this.direction === 'rtl' || !this.directionLocked)) {
+        const mathStart = pendingMathStart(this.buffer);
+        if (mathStart !== -1) {
+          output += this.processProseSegment(this.buffer.slice(0, mathStart));
+          this.buffer = this.buffer.slice(mathStart);
+          if (this.direction === 'rtl' || !this.directionLocked) break;
+        }
+
         const version = VERSION_TAIL.exec(this.buffer)?.[1];
         if (version && version.length <= MAX_VERSION_LENGTH) {
           output += this.processProseSegment(this.buffer.slice(0, -version.length));
