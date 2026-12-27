@@ -63,6 +63,46 @@ for (const [prefix, math, suffix] of [
   }
 }
 
+// Exercise both fence markers and the language tag with reproducible 1–3 character chunks.
+let seed = 42;
+for (const [before, after] of [
+  ['نمونه', 'پایان'],
+  ['مثال', 'النهاية'],
+  ['דוגמה', 'סוף'],
+  ['مثال', 'ختم'],
+]) {
+  const block = before + '\n```typescript\nconst url = "https://example.org/v1.2.3";\n```\n';
+  const input = block + after + ' `url`.';
+  const expected = render([input]);
+  assert.equal(expected.text, block + after + ' \u2066`url`\u2069.');
+  assert.equal(expected.direction, 'rtl');
+  for (let trial = 0; trial < 64; trial++) {
+    const chunks = [];
+    for (let i = 0; i < input.length;) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const size = 1 + seed % 3;
+      chunks.push(input.slice(i, i + size));
+      i += size;
+    }
+    assert.deepEqual(render(chunks), expected, JSON.stringify(chunks));
+  }
+}
+
+// Only a suffix of one or two backticks can become a closing fence.
+const fenced = new BidiStreamNormalizer();
+assert.equal(fenced.push('``').text, '');
+assert.equal(fenced.push('`ty').text, '```ty');
+assert.equal(fenced.push('pescript\n').text, 'pescript\n');
+assert.equal(fenced.push('💡x').text, '💡x');
+assert.equal(fenced.push('\n``').text, '\n');
+const close = fenced.push('`');
+assert.equal(close.text, '```');
+assert.equal(close.inCodeFence, false);
+assert.equal(fenced.flush().text, '');
+assert.equal(fenced.push('```js\n`').text, '```js\n');
+assert.equal(fenced.push('literal`\n``').text, '`literal`\n');
+assert.equal(fenced.flush().text, '``');
+
 const stream = new BidiStreamNormalizer({ baseDirection: 'rtl' });
 assert.equal(render(['في $variable + x$']).text, 'في \u2066$variable + x$\u2069');
 assert.equal(stream.push('مثال $E').text, 'مثال ');
