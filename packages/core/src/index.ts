@@ -1,4 +1,4 @@
-export { detectDirection, countStrongDirectionalChars } from './detector.js';
+export { detectDirection, detectTableCellDirection, countStrongDirectionalChars } from './detector.js';
 export { isolateBidiSpans, stripBidiIsolates, wrapLri, wrapRli, UNICODE_BIDI } from './isolator.js';
 export {
   BidiStreamNormalizer,

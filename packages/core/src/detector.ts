@@ -1,4 +1,5 @@
 import type { BidiDirection } from './types.js';
+import { stripBidiIsolates } from './isolator.js';
 import { MATH_RE } from './ltr-spans.js';
 
 // Arabic, Persian, Urdu, Hebrew, Syriac, Thaana, Arabic Presentation Forms
@@ -28,4 +29,17 @@ export function detectDirection(input: string, fallback: BidiDirection = 'ltr'):
   const { rtl, ltr } = countStrongDirectionalChars(input);
   if (rtl === 0 && ltr === 0) return fallback;
   return rtl >= ltr ? 'rtl' : 'ltr';
+}
+
+const NUMBER_CELL = /^[+−-]?\p{Nd}+(?:[.,٬٫]\p{Nd}+)*(?:\s*(?:%|٪|ns|µs|μs|ms|s))?$/u;
+const CODE_CELL = /^(?:`[^`]+`|https?:\/\/\S+|(?:(?:GET|POST|PUT|PATCH|DELETE) )?\/\S+)$/;
+const IDENTIFIER = /^[A-Za-z]\w*(?:\.\w+)*(?:\(\))?$/;
+
+/** Keep prose aligned with its table, even when it contains embedded LTR tokens. */
+export function detectTableCellDirection(cell: string, tableDirection: BidiDirection): BidiDirection {
+  const text = stripBidiIsolates(cell).trim();
+  if (NUMBER_CELL.test(text) || CODE_CELL.test(text)) return 'ltr';
+  // A plain word like "Status" is prose. Look for API naming conventions.
+  if (IDENTIFIER.test(text) && /[._(]|[a-z][A-Z]|^[A-Z]{2,}$/.test(text)) return 'ltr';
+  return tableDirection;
 }
