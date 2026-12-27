@@ -1,5 +1,5 @@
 import React from 'react';
-import { normalizeBidiText, type BidiDirection } from '@bidiflow/core';
+import { detectTableCellDirection, normalizeBidiText, type BidiDirection } from '@bidiflow/core';
 
 export interface BidiMarkdownProps {
   content: string;
@@ -133,6 +133,7 @@ export function BidiMarkdown({ content, direction = 'rtl', className }: BidiMark
                       {header.map((cell, cIdx) => (
                         <th
                           key={cIdx}
+                          dir={detectTableCellDirection(cell, direction)}
                           style={{
                             borderBottom: '1px solid #cbd5e1',
                             padding: '0.5rem 0.75rem',
@@ -151,6 +152,7 @@ export function BidiMarkdown({ content, direction = 'rtl', className }: BidiMark
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
+                          dir={detectTableCellDirection(cell, direction)}
                           style={{
                             borderBottom: '1px solid #e2e8f0',
                             padding: '0.5rem 0.75rem',
