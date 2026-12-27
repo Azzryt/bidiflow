@@ -85,11 +85,12 @@ export class BidiStreamNormalizer {
       if (this.inCodeFence) {
         const closeIdx = this.buffer.indexOf('```');
         if (closeIdx === -1) {
-          // Keep last 2 chars in case closing fence is split across chunks
-          if (this.buffer.length > 2) {
-            output += this.buffer.slice(0, -2);
-            this.buffer = this.buffer.slice(-2);
-          }
+          // Only trailing backticks can start a closing fence. Holding arbitrary
+          // code units delays the language tag and can split a surrogate pair.
+          const keep = this.buffer.endsWith('``') ? 2 : this.buffer.endsWith('`') ? 1 : 0;
+          const end = this.buffer.length - keep;
+          output += this.buffer.slice(0, end);
+          this.buffer = this.buffer.slice(end);
           break;
         }
         output += this.buffer.slice(0, closeIdx + 3);
