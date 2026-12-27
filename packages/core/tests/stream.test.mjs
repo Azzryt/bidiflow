@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BidiStreamNormalizer, stripBidiIsolates } from '../dist/index.js';
+import { BidiStreamNormalizer, isolateBidiSpans, stripBidiIsolates } from '../dist/index.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/fa-ar.json', import.meta.url), 'utf8'));
 
@@ -41,7 +41,54 @@ for (const [prefix, version, suffix] of [
   assert.equal(render([prefix, ...version, suffix]).text, expected);
 }
 
+// Every four-way split of the expression, including between the two dollar signs.
+for (const [prefix, math, suffix] of [
+  ['المعادلة ', '$E = mc^2$', ' هنا.'],
+  ['فرمول ', '$$E = mc^2$$', ' است.'],
+  ['נוסחה ', '$\\frac{a}{b}$', ' כאן.'],
+  ['مثال ', '$x+y$', ' ہے۔'],
+]) {
+  const input = prefix + math + suffix;
+  const expected = prefix + '\u2066' + math + '\u2069' + suffix;
+  assert.equal(isolateBidiSpans(input), expected);
+  assert.equal(isolateBidiSpans(expected), expected);
+  assert.equal(render([input]).text, expected);
+  for (let i = 1; i < math.length - 2; i++) {
+    for (let j = i + 1; j < math.length - 1; j++) {
+      for (let k = j + 1; k < math.length; k++) {
+        const chunks = [prefix + math.slice(0, i), math.slice(i, j), math.slice(j, k), math.slice(k) + suffix];
+        assert.equal(render(chunks).text, expected, JSON.stringify(chunks));
+      }
+    }
+  }
+}
+
 const stream = new BidiStreamNormalizer({ baseDirection: 'rtl' });
+assert.equal(render(['في $variable + x$']).text, 'في \u2066$variable + x$\u2069');
+assert.equal(stream.push('مثال $E').text, 'مثال ');
+assert.equal(stream.push(' = mc^2').text, '');
+assert.equal(stream.push('$!').text, '\u2066$E = mc^2$\u2069!');
+assert.equal(stream.push('$$x$').text, '');
+assert.equal(stream.push('$').text, '\u2066$$x$$\u2069');
+assert.equal(stream.push('$unfinished').text, '');
+assert.equal(stream.flush().text, '$unfinished');
+stream.push('$x');
+stream.reset();
+assert.equal(stream.push('بداية').text, 'بداية');
+const longMath = '$' + 'x'.repeat(2048);
+assert.equal(stream.push(longMath).text, longMath);
+assert.equal(stream.push('$x\n').text, '$x\n');
+assert.equal(stream.push('$x + \\$y$').text, '\u2066$x + \\$y$\u2069');
+assert.equal(stream.push('$5-$10 ').text, '\u2066$5\u2069-\u2066$10\u2069 ');
+assert.equal(render(['مثال $2', '+2$']).text, 'مثال \u2066$2+2$\u2069');
+assert.equal(render(['مثال `$x$', '`']).text, 'مثال \u2066`$x$`\u2069');
+assert.equal(stream.push('\\$x\\$').text, '\\$x\\$');
+assert.equal(stream.push('السعر $5 و $10.00.').text, 'السعر \u2066$5\u2069 و \u2066$10.00\u2069.');
+assert.equal(stream.push('`$x$` هنا').text, '\u2066`$x$`\u2069 هنا');
+assert.equal(stream.push('```$x$```').text, '```$x$```');
+assert.equal(stream.push('https://example.org/$x$ ').text, '\u2066https://example.org/$x$\u2069 ');
+assert.equal(stream.push('$x$ و $y$').text, '\u2066$x$\u2069 و \u2066$y$\u2069');
+
 assert.equal(stream.push('نسخه v1.2').text, 'نسخه ');
 assert.equal(stream.push('.3، ').text, '\u2066v1.2.3\u2069، ');
 assert.equal(stream.push('v1.2').text, '');
@@ -53,6 +100,7 @@ assert.equal(stream.push('تمام.').text, 'تمام.');
 
 for (const options of [{ baseDirection: 'ltr' }, { isolateLtrSpans: false }]) {
   const plain = new BidiStreamNormalizer(options);
+  assert.equal(plain.push('مثال $x$ ثم $y').text, 'مثال $x$ ثم $y');
   assert.equal(plain.push('نسخه v1.2').text, 'نسخه v1.2');
 }
 
