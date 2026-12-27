@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BidiStreamNormalizer, isolateBidiSpans, stripBidiIsolates } from '../dist/index.js';
+import { BidiStreamNormalizer, detectTableCellDirection, isolateBidiSpans, stripBidiIsolates } from '../dist/index.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/fa-ar.json', import.meta.url), 'utf8'));
+
+// The playground passes normalized Markdown, which may already contain isolates.
+for (const cell of [
+  '42', '۱۲٫۵ ms', '٢٣', '1,024', '-2.5%', '100ms', 'API', 'getUser', 'client.send',
+  'get_user', 'fetch()', 'client.chat.create()', '`npm install`', 'GET /v1/models', 'https://example.com',
+]) {
+  assert.equal(detectTableCellDirection(cell, 'rtl'), 'ltr', cell);
+  assert.equal(detectTableCellDirection(isolateBidiSpans(cell), 'rtl'), 'ltr', cell);
+}
+for (const cell of [
+  'تأخیر', 'زمان 42 ms', 'استدعاء `fetch()`', 'זמן תגובה', 'جواب ملا', 'Status', 'API latency', '',
+]) {
+  for (const direction of ['rtl', 'ltr']) {
+    assert.equal(detectTableCellDirection(isolateBidiSpans(cell), direction), direction, cell);
+  }
+}
 
 function render(chunks) {
   const stream = new BidiStreamNormalizer();
