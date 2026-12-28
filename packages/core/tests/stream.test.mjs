@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BidiStreamNormalizer, detectTableCellDirection, isolateBidiSpans, normalizeBidiText, stripBidiIsolates } from '../dist/index.js';
+import { BidiStreamNormalizer, detectTableCellDirection, isolateBidiSpans, normalizeBidiText, readOpenAIStream, stripBidiIsolates } from '../dist/index.js';
 import { pendingMathStart } from '../dist/ltr-spans.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/fa-ar.json', import.meta.url), 'utf8'));
@@ -221,5 +221,40 @@ assert.equal(stream.flush().text, '');
 for (const token of ['$29.99', 'https://example.org/v1.2', 'https://example.org:8080', '@scope/ui@1.2.3']) {
   assert.equal(stream.push(token).text, '\u2066' + token + '\u2069');
 }
+
+async function readEvents(input, options, chunkSize = Infinity) {
+  const bytes = new TextEncoder().encode(input);
+  const body = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        controller.enqueue(bytes.subarray(i, i + chunkSize));
+      }
+      controller.close();
+    },
+  });
+  const results = [];
+  for await (const chunk of readOpenAIStream(body, options)) results.push(chunk);
+  return results;
+}
+
+const delta = content => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\r\n\r\n';
+for (const prefix of ['نسخه ', 'الإصدار ', 'גרסה ', 'نسخہ ']) {
+  const events = ': OPENROUTER PROCESSING\r\n\r\ndata: {"choices":[{"delta":{"role":"assistant"}}]}\n\n'
+    + delta(prefix) + delta('v1.') + delta('2.3') + 'data: {"choices":[]}\n\ndata: [DONE]\n\n'
+    + delta('ignored');
+  // Split UTF-8 characters, CRLF pairs and JSON, then try all events in one chunk.
+  for (const size of [1, Infinity]) {
+    const chunks = await readEvents(events, undefined, size);
+    assert.equal(chunks.map(chunk => chunk.text).join(''), prefix + lri + 'v1.2.3' + pdi);
+    assert.ok(chunks.every(chunk => chunk.direction === 'rtl'));
+  }
+}
+
+const multiline = 'data:{"choices":\rdata: [{"delta":{"content":"v1.2"}}]}\r\r';
+assert.equal((await readEvents(multiline, { baseDirection: 'rtl' }))[0].text, lri + 'v1.2' + pdi);
+assert.equal((await readEvents(multiline, { baseDirection: 'ltr' }))[0].text, 'v1.2');
+assert.deepEqual(await readEvents('data: {"choices":'), []);
+await assert.rejects(readEvents('data: invalid\n\n'), SyntaxError);
+await assert.rejects(readEvents('data: {"error":{"message":"Disconnected"}}\n\n'), /Disconnected/);
 
 console.log(`✓ ${fixtures.length} Persian and Arabic streaming fixtures passed.`);
