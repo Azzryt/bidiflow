@@ -49,7 +49,7 @@ export function isolateBidiSpans(input: string): string {
     }
     if (
       end === sentenceEnd &&
-      /^https?:\/\/.+\.$/.test(match) &&
+      /^(?:https?:\/\/|[\w.+-]+@).+\.$/.test(match) &&
       !match.endsWith('..') &&
       !/[?#"'\u2066-\u2069]/.test(match)
     ) {
