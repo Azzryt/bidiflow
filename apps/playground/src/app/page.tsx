@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { stripBidiIsolates } from '@bidiflow/core';
 import { BidiMarkdown, ToolCallCard, useBidiStream } from '@bidiflow/react';
 
 type PresetKey = 'fa' | 'ar' | 'he' | 'ur' | 'custom';
@@ -412,7 +413,7 @@ export default function PlaygroundPage() {
                     <button
                       type="button"
                       className={`bf-copy-pill${copiedOutput ? ' is-copied' : ''}`}
-                      onClick={() => copyText(normalized.text, () => triggerCopyFlag(setCopiedOutput))}
+                      onClick={() => copyText(stripBidiIsolates(normalized.text), () => triggerCopyFlag(setCopiedOutput))}
                     >
                       {copiedOutput ? 'Copied!' : 'Copy'}
                     </button>

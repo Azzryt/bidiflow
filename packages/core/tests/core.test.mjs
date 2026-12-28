@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isolateBidiSpans as isolateActualBidiSpans, normalizeBidiText, stripBidiIsolates } from '../dist/index.js';
 import { LTR_SPAN_RE } from '../src/ltr-spans.js';
 
 const LRI = '\u2066';
@@ -76,5 +77,19 @@ for (const digits of ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹']) {
   assert.equal(detectDirection('نسخه ' + digits), 'rtl');
   assert.equal(detectDirection('الإصدار ' + digits), 'rtl');
 }
+
+for (const [language, input] of [
+  ['fa', 'برای بررسی نسخه v1.2.3 دستور `npm test` را اجرا کنید.\n\nنشانی https://example.invalid/fa آماده است؛ ۱۲۳.'],
+  ['ar', 'راجِع الإصدار v1.2.3 وشغّل `npm test`.\n\nثم افتح https://example.invalid/ar، العدد ١٢٣؟'],
+  ['he', 'בדקו גרסה v1.2.3 והריצו `npm test`.\n\nפתחו https://example.invalid/he, המספר 123.'],
+  ['ur', 'ورژن v1.2.3 پر `npm test` چلائیں۔\n\nپھر https://example.invalid/ur دیکھیں، شمار ۱۲۳!'],
+]) {
+  assert.equal(stripBidiIsolates(isolateActualBidiSpans(input)), input, language);
+  const { text } = normalizeBidiText(input);
+  assert.match(text, /[\u2066-\u2069]/, language);
+  assert.equal(stripBidiIsolates(text), input, language);
+}
+
+assert.equal(stripBidiIsolates('\u2066a\u2069\u2067ب\u2069\u2068c\u2069\u200e\u200f'), 'aبc\u200e\u200f');
 
 console.log('✓ All BidiFlow core smoke tests passed (fa/ar/he/ur detection + LRI/PDI isolation).');
