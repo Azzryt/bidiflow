@@ -1,0 +1,36 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+
+      - run: npm install --ignore-scripts --no-package-lock
+      - run: npm run build --workspace=@bidiflow/core
+      - run: npm run build --workspace=@bidiflow/react
+      - run: npm test
+      - run: npm run lint --workspace=@bidiflow/react
+
+      - name: Publish @bidiflow/core
+        run: npm publish --workspace=@bidiflow/core --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish @bidiflow/react
+        run: npm publish --workspace=@bidiflow/react --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

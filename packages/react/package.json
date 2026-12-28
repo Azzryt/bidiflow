@@ -1,6 +1,6 @@
 {
   "name": "@bidiflow/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "RTL/BiDi-safe React primitives for streaming AI Markdown, code blocks, tables, and tool calls",
   "license": "MIT",
   "type": "module",
@@ -12,8 +12,22 @@
       "import": "./dist/index.js"
     }
   },
+  "files": ["dist"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mostafaMaghool/bidiflow.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/mostafaMaghool/bidiflow#readme",
+  "bugs": {
+    "url": "https://github.com/mostafaMaghool/bidiflow/issues"
+  },
+  "keywords": ["react", "rtl", "bidi", "markdown", "streaming", "ai", "llm", "arabic", "persian"],
   "dependencies": {
-    "@bidiflow/core": "0.1.0"
+    "@bidiflow/core": "0.2.0"
   },
   "peerDependencies": {
     "react": ">=18.0.0"
