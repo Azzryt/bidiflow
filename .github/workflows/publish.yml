@@ -19,7 +19,7 @@ jobs:
           node-version: 22
           registry-url: "https://registry.npmjs.org"
 
-      - run: npm install --ignore-scripts --no-package-lock
+      - run: npm install --workspace=@bidiflow/core --workspace=@bidiflow/react --ignore-scripts --no-package-lock
       - run: npm run build --workspace=@bidiflow/core
       - run: npm run build --workspace=@bidiflow/react
       - run: npm test
