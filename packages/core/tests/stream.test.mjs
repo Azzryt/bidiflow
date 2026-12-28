@@ -1,8 +1,62 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BidiStreamNormalizer, detectTableCellDirection, isolateBidiSpans, stripBidiIsolates } from '../dist/index.js';
+import { BidiStreamNormalizer, detectTableCellDirection, isolateBidiSpans, normalizeBidiText, stripBidiIsolates } from '../dist/index.js';
+import { pendingMathStart } from '../dist/ltr-spans.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/fa-ar.json', import.meta.url), 'utf8'));
+
+for (const input of ['متن تست API v2.', 'آیا از React استفاده می‌کنید؟']) {
+  assert.equal(isolateBidiSpans(input), input);
+  assert.deepEqual(normalizeBidiText(input), { text: input, direction: 'rtl' });
+}
+
+const lri = '\u2066';
+const pdi = '\u2069';
+for (const [prefix, url] of [
+  ['متن ', 'https://example.com'],
+  ['اقرأ ', 'http://example.org:8080/a.b/v2.0'],
+  ['לפרטים ', 'https://example.net/release.v2'],
+  ['مزید پڑھیں ', 'https://example.org/path'],
+]) {
+  const input = prefix + url + '.';
+  const output = isolateBidiSpans(input);
+  assert.equal(output, prefix + lri + url + pdi + '.', 'URL sentence period must stay in the surrounding text');
+  assert.equal(stripBidiIsolates(output), input);
+  assert.equal(isolateBidiSpans(output), output);
+  assert.deepEqual(normalizeBidiText(input), { text: output, direction: 'rtl' });
+}
+
+const urlLiteral = 'https://example.com.';
+const inlineCode = '`https://example.com.`';
+assert.equal(isolateBidiSpans(urlLiteral), lri + urlLiteral + pdi);
+assert.equal(isolateBidiSpans('متن <' + urlLiteral + '>'), 'متن <' + lri + urlLiteral + pdi + '>');
+assert.equal(isolateBidiSpans('متن [docs](' + urlLiteral + ')'), 'متن [docs](' + lri + urlLiteral + pdi + ')');
+assert.equal(isolateBidiSpans('متن ' + lri + urlLiteral + pdi), 'متن ' + lri + urlLiteral + pdi);
+assert.equal(isolateBidiSpans('متن ' + inlineCode), 'متن ' + lri + inlineCode + pdi);
+for (const url of [
+  'https://example.org/docs?', 'https://example.org/a:b:', 'https://example.org/path...',
+  'https://example.org/?filter=v2.', 'https://example.org/#v2.',
+]) {
+  assert.equal(isolateBidiSpans('متن ' + url), 'متن ' + lri + url + pdi);
+}
+
+const queryLiteral = 'https://example.org/?filter=v2.';
+const request = 'GET ' + queryLiteral + ' HTTP/1.1';
+assert.equal(isolateBidiSpans(request), 'GET ' + lri + queryLiteral + pdi + ' ' + lri + 'HTTP/1.1' + pdi);
+assert.deepEqual(normalizeBidiText(request), { text: request, direction: 'ltr' });
+
+for (const outer of ['\u2067', '\u2068']) {
+  const input = 'متن ' + outer + urlLiteral + pdi;
+  const expected = 'متن ' + outer + lri + urlLiteral + pdi + pdi;
+  assert.equal(isolateBidiSpans(input), expected);
+  assert.deepEqual(normalizeBidiText(input), { text: expected, direction: 'rtl' });
+}
+
+for (const [open, close] of [['<', '>'], ['(', ')']]) {
+  assert.equal(render(['متن ' + open + urlLiteral, close]).text, 'متن ' + open + lri + urlLiteral + pdi + close);
+}
+assert.equal(render(['متن ', urlLiteral]).text, 'متن ' + lri + urlLiteral + pdi);
+assert.equal(pendingMathStart(lri + 'https://example.org/12345678' + pdi + '$x'), -1);
 
 // The playground passes normalized Markdown, which may already contain isolates.
 for (const cell of [
