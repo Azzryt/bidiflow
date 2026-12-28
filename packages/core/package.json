@@ -1,6 +1,6 @@
 {
   "name": "@bidiflow/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic BiDi detection, Unicode isolation, and streaming normalizer",
   "license": "MIT",
   "type": "module",
@@ -12,6 +12,20 @@
       "import": "./dist/index.js"
     }
   },
+  "files": ["dist"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mostafaMaghool/bidiflow.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/mostafaMaghool/bidiflow#readme",
+  "bugs": {
+    "url": "https://github.com/mostafaMaghool/bidiflow/issues"
+  },
+  "keywords": ["rtl", "bidi", "arabic", "persian", "hebrew", "urdu", "streaming", "ai", "llm", "unicode"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
