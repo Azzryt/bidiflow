@@ -31,15 +31,35 @@ export function wrapRli(text: string): string {
  */
 export function isolateBidiSpans(input: string): string {
   if (!input) return input;
+  const sentenceEnd = input.trimEnd().length;
   return input.replace(LTR_SPAN_RE, (match, pathGroup, offset: number, full: string) => {
     // Preserve leading whitespace when matching standalone API paths like " /v1/models"
     if (pathGroup && match.startsWith(' ')) {
       return ` ${wrapLri(pathGroup)}`;
     }
     const prevChar = offset > 0 ? full[offset - 1] : '';
-    const nextChar = full[offset + match.length] ?? '';
-    if (prevChar === UNICODE_BIDI.LRI && nextChar === UNICODE_BIDI.PDI) {
+    const end = offset + match.length;
+    const nextChar = full[end] ?? '';
+    const isUrl = /^https?:\/\//.test(match);
+    if (
+      prevChar === UNICODE_BIDI.LRI &&
+      (nextChar === UNICODE_BIDI.PDI || (isUrl && match.includes(UNICODE_BIDI.PDI)))
+    ) {
       return match;
+    }
+    if (
+      end === sentenceEnd &&
+      /^https?:\/\/.+\.$/.test(match) &&
+      !match.endsWith('..') &&
+      !/[?#"'\u2066-\u2069]/.test(match)
+    ) {
+      const prefix = full.slice(0, offset);
+      if (
+        /^[^\p{L}]*(?=\p{L})[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(prefix) &&
+        !/[\u2066-\u2069]|[<("'`]\s*$/.test(prefix)
+      ) {
+        return wrapLri(match.slice(0, -1)) + '.';
+      }
     }
     return wrapLri(match);
   });
