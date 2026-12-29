@@ -12,7 +12,7 @@ for (const input of ['متن تست API v2.', 'آیا از React استفاده 
 
 const lri = '\u2066';
 const pdi = '\u2069';
-for (const [prefix, address] of [
+for (const [prefix, address, punctuation = '.'] of [
   ['متن ', 'https://example.com'],
   ['اقرأ ', 'http://example.org:8080/a.b/v2.0'],
   ['לפרטים ', 'https://example.net/release.v2'],
@@ -21,10 +21,14 @@ for (const [prefix, address] of [
   ['للمساعدة يمكنك التواصل عبر البريد الإلكتروني ', 'a.b+help@docs.example.org'],
   ['לקבלת תמיכה אפשר לפנות לכתובת ', 'help@example.org'],
   ['مدد کے لیے اس پتے پر رابطہ کریں ', 'help@example.org'],
+  ['آیا نشانی درست است ', 'https://example.com', '؟'],
+  ['هل هذا هو الموقع ', 'http://example.org:8080', '؟'],
+  ['האתר הבא ', 'https://docs.example.net', ':'],
+  ['یہ پتہ دیکھیں ', 'http://localhost:3000', ':'],
 ]) {
-  const input = prefix + address + '.';
+  const input = prefix + address + punctuation;
   const output = isolateBidiSpans(input);
-  assert.equal(output, prefix + lri + address + pdi + '.', 'Sentence period must stay in the surrounding text');
+  assert.equal(output, prefix + lri + address + pdi + punctuation, 'Punctuation must stay in the surrounding text');
   assert.equal(stripBidiIsolates(output), input);
   assert.equal(isolateBidiSpans(output), output);
   assert.deepEqual(normalizeBidiText(input), { text: output, direction: 'rtl' });
@@ -45,8 +49,15 @@ assert.equal(isolateBidiSpans('متن ' + inlineCode), 'متن ' + lri + inlineC
 for (const url of [
   'https://example.org/docs?', 'https://example.org/a:b:', 'https://example.org/path...',
   'https://example.org/?filter=v2.', 'https://example.org/#v2.',
+  'https://example.org:8080', 'https://example.org?', 'https://example.org/path؟',
+  'https://example.org?q=کجا؟', 'https://example.org/#section:',
 ]) {
   assert.equal(isolateBidiSpans('متن ' + url), 'متن ' + lri + url + pdi);
+}
+
+for (const literal of ['https://example.org:', 'https://example.org؟']) {
+  assert.equal(isolateBidiSpans('متن <' + literal + '>'), 'متن <' + lri + literal + pdi + '>');
+  assert.equal(isolateBidiSpans('See ' + literal), 'See ' + lri + literal + pdi);
 }
 
 const queryLiteral = 'https://example.org/?filter=v2.';
