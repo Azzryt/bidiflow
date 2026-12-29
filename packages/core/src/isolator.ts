@@ -49,8 +49,9 @@ export function isolateBidiSpans(input: string): string {
     }
     if (
       end === sentenceEnd &&
-      /^(?:https?:\/\/|[\w.+-]+@).+\.$/.test(match) &&
-      !match.endsWith('..') &&
+      // A colon or Arabic question mark can be literal in a URL path. Only split it after a host or port.
+      ((/^(?:https?:\/\/|[\w.+-]+@).+\.$/.test(match) && !match.endsWith('..')) ||
+        /^https?:\/\/[\w.-]+(?::\d+)?[:؟]$/.test(match)) &&
       !/[?#"'\u2066-\u2069]/.test(match)
     ) {
       const prefix = full.slice(0, offset);
@@ -58,7 +59,7 @@ export function isolateBidiSpans(input: string): string {
         /^[^\p{L}]*(?=\p{L})[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(prefix) &&
         !/[\u2066-\u2069]|[<("'`]\s*$/.test(prefix)
       ) {
-        return wrapLri(match.slice(0, -1)) + '.';
+        return wrapLri(match.slice(0, -1)) + match.slice(-1);
       }
     }
     return wrapLri(match);
