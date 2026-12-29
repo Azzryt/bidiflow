@@ -12,19 +12,28 @@ for (const input of ['متن تست API v2.', 'آیا از React استفاده 
 
 const lri = '\u2066';
 const pdi = '\u2069';
-for (const [prefix, url] of [
+for (const [prefix, address] of [
   ['متن ', 'https://example.com'],
   ['اقرأ ', 'http://example.org:8080/a.b/v2.0'],
   ['לפרטים ', 'https://example.net/release.v2'],
   ['مزید پڑھیں ', 'https://example.org/path'],
+  ['برای پشتیبانی با این نشانی تماس بگیرید ', 'help@example.org'],
+  ['للمساعدة يمكنك التواصل عبر البريد الإلكتروني ', 'a.b+help@docs.example.org'],
+  ['לקבלת תמיכה אפשר לפנות לכתובת ', 'help@example.org'],
+  ['مدد کے لیے اس پتے پر رابطہ کریں ', 'help@example.org'],
 ]) {
-  const input = prefix + url + '.';
+  const input = prefix + address + '.';
   const output = isolateBidiSpans(input);
-  assert.equal(output, prefix + lri + url + pdi + '.', 'URL sentence period must stay in the surrounding text');
+  assert.equal(output, prefix + lri + address + pdi + '.', 'Sentence period must stay in the surrounding text');
   assert.equal(stripBidiIsolates(output), input);
   assert.equal(isolateBidiSpans(output), output);
   assert.deepEqual(normalizeBidiText(input), { text: output, direction: 'rtl' });
 }
+
+const emailLiteral = 'help@example.org.';
+assert.equal(isolateBidiSpans(emailLiteral), lri + emailLiteral + pdi);
+assert.equal(isolateBidiSpans('متن ' + lri + emailLiteral + pdi), 'متن ' + lri + emailLiteral + pdi);
+assert.equal(isolateBidiSpans('متن <' + emailLiteral + '>'), 'متن <' + lri + emailLiteral + pdi + '>');
 
 const urlLiteral = 'https://example.com.';
 const inlineCode = '`https://example.com.`';
