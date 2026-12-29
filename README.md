@@ -130,6 +130,24 @@ Design principles:
 
 Contributions are welcome! Check [CONTRIBUTING.md](./CONTRIBUTING.md) and start with the scoped issues in [docs/GITHUB_ISSUES_BACKLOG.md](./docs/GITHUB_ISSUES_BACKLOG.md).
 
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@bidiflow/core">
+    <img src="https://img.shields.io/npm/v/@bidiflow/core?label=%40bidiflow%2Fcore" alt="npm @bidiflow/core" />
+  </a>
+  <a href="https://www.npmjs.com/package/@bidiflow/react">
+    <img src="https://img.shields.io/npm/v/@bidiflow/react?label=%40bidiflow%2Freact" alt="npm @bidiflow/react" />
+  </a>
+  <a href="https://github.com/mostafaMaghool/bidiflow/actions/workflows/ci.yml">
+    <img src="https://github.com/mostafaMaghool/bidiflow/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" />
+  </a>
+</p>
+
+
+
 ## License
 
 MIT © 2026 Mostafa Maghool
