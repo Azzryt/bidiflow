@@ -5,4 +5,5 @@ export {
   normalizeBidiText,
   createBidiTransformStream,
 } from './stream.js';
+export { readOpenAIStream } from './openai.js';
 export type { BidiDirection, BaseDirectionOption, BidiOptions, StreamChunkResult } from './types.js';
